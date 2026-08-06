@@ -25,7 +25,7 @@ public class DataGraphQLController {
     }
 
     @QueryMapping
-    public DataPage getGeneratedData(@Argument int page, @Argument int size, @Argument SortInput sort) {
+    public DataPage getGeneratedData(@Argument int page, @Argument int size, @Argument SortInput sort, @Argument String status) {
         Pageable pageable;
 
         if (sort != null) {
@@ -35,7 +35,13 @@ public class DataGraphQLController {
             pageable = PageRequest.of(page, size);
         }
 
-        Page<GeneratedDataRecord> resultPage = generatedDataRepository.findAll(pageable);
+        Page<GeneratedDataRecord> resultPage;
+        if (status != null && !status.trim().isEmpty()) {
+            resultPage = generatedDataRepository.findByStatus(status, pageable);
+        } else {
+            resultPage = generatedDataRepository.findAll(pageable);
+        }
+        
         return new DataPage(resultPage);
     }
 

@@ -1,0 +1,31 @@
+input SortInput {
+  field: String!
+  direction: SortDirection!
+}
+
+enum SortDirection {
+  ASC
+  DESC
+}
+
+type GeneratedDataRecord {
+  id: ID!
+  referenceCode: String!
+  status: String!
+  amount: Float!
+  createdAt: String!
+  jsonPayload: String
+}
+
+type DataPage {
+  content: [GeneratedDataRecord!]!
+  pageNumber: Int!
+  pageSize: Int!
+  totalElements: Float!
+  totalPages: Int!
+}
+
+type Query {
+  getGeneratedData(page: Int = 0, size: Int = 20, sort: SortInput): DataPage!
+  getRecordById(id: ID!): GeneratedDataRecord
+}

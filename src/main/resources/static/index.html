@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaaS Data Dashboard</title>
+    <style>
+        :root[data-theme="dark"] {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --border-color: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --row-hover: rgba(255, 255, 255, 0.03);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+            
+            --status-pending: #f59e0b;
+            --status-completed: #10b981;
+            --status-rejected: #ef4444;
+            --status-processing: #3b82f6;
+            --status-approved: #8b5cf6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-top: 0.25rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        select {
+            background: var(--panel-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+            box-shadow: var(--shadow);
+        }
+
+        select:focus {
+            border-color: var(--primary);
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            position: relative;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 1rem 1.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 1rem 1.5rem;
+            font-size: 0.95rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: var(--row-hover);
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .badge.PENDING { background: rgba(245, 158, 11, 0.1); color: var(--status-pending); }
+        .badge.COMPLETED { background: rgba(16, 185, 129, 0.1); color: var(--status-completed); }
+        .badge.REJECTED { background: rgba(239, 68, 68, 0.1); color: var(--status-rejected); }
+        .badge.PROCESSING { background: rgba(59, 130, 246, 0.1); color: var(--status-processing); }
+        .badge.APPROVED { background: rgba(139, 92, 246, 0.1); color: var(--status-approved); }
+
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.5rem;
+            background: rgba(0, 0, 0, 0.1);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .page-info {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .page-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .page-btn {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .page-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(4px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 1.2rem;
+            display: none;
+        }
+        
+        .amount {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>Transactions Dashboard</h1>
+                <p>Enterprise data grid powered by GraphQL.</p>
+            </div>
+            
+            <div class="controls">
+                <select id="statusFilter" onchange="applyFilter()">
+                    <option value="ALL">All Statuses</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="PROCESSING">Processing</option>
+                    <option value="COMPLETED">Completed</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="REJECTED">Rejected</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="loading-overlay" id="loadingOverlay">Loading data...</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Reference Code</th>
+                        <th>Status</th>
+                        <th>Amount</th>
+                        <th>Created At</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Data rows will be injected here -->
+                </tbody>
+            </table>
+
+            <div class="pagination">
+                <div class="page-info" id="pageInfo">Showing 0 to 0 of 0 entries</div>
+                <div class="page-buttons" id="pageButtons">
+                    <!-- Pagination buttons injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 0;
+        const pageSize = 15;
+        let totalPages = 0;
+        let totalElements = 0;
+
+        // Load initial data
+        window.onload = () => {
+            fetchData();
+        };
+
+        function applyFilter() {
+            currentPage = 0; // Reset to first page on filter change
+            fetchData();
+        }
+
+        function goToPage(page) {
+            if (page >= 0 && page < totalPages) {
+                currentPage = page;
+                fetchData();
+            }
+        }
+
+        async function fetchData() {
+            const overlay = document.getElementById('loadingOverlay');
+            overlay.style.display = 'flex';
+            
+            const statusFilter = document.getElementById('statusFilter').value;
+            let statusArg = "";
+            if (statusFilter !== 'ALL') {
+                statusArg = `, status: "${statusFilter}"`;
+            }
+
+            const query = `query {
+              getGeneratedData(
+                page: ${currentPage}, 
+                size: ${pageSize}, 
+                sort: { field: "createdAt", direction: DESC }
+                ${statusArg}
+              ) {
+                pageNumber
+                totalPages
+                totalElements
+                content {
+                  id
+                  referenceCode
+                  status
+                  amount
+                  createdAt
+                }
+              }
+            }`;
+
+            try {
+                const response = await fetch('/graphql', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query: query })
+                });
+
+                const json = await response.json();
+                
+                if (json.data && json.data.getGeneratedData) {
+                    const pageData = json.data.getGeneratedData;
+                    totalPages = pageData.totalPages;
+                    totalElements = pageData.totalElements;
+                    renderTable(pageData.content);
+                    renderPagination();
+                } else {
+                    console.error("GraphQL Error:", json.errors);
+                    document.getElementById('tableBody').innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--error);">Failed to load data. Check console.</td></tr>`;
+                }
+            } catch (err) {
+                console.error("Network Error:", err);
+                document.getElementById('tableBody').innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--error);">Network Error. Server might be down.</td></tr>`;
+            } finally {
+                overlay.style.display = 'none';
+            }
+        }
+
+        function renderTable(content) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            if (content.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding: 3rem;">No records found matching criteria.</td></tr>`;
+                return;
+            }
+
+            content.forEach(record => {
+                const dateObj = new Date(record.createdAt);
+                const dateStr = dateObj.toLocaleString();
+                const amountFormatted = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(record.amount);
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="color:var(--text-muted);">#${record.id}</td>
+                    <td style="font-weight:600;">${record.referenceCode}</td>
+                    <td><span class="badge ${record.status}">${record.status}</span></td>
+                    <td class="amount">${amountFormatted}</td>
+                    <td style="color:var(--text-muted); font-size:0.85rem;">${dateStr}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderPagination() {
+            const pageInfo = document.getElementById('pageInfo');
+            const pageButtons = document.getElementById('pageButtons');
+            
+            if (totalElements === 0) {
+                pageInfo.textContent = "Showing 0 entries";
+                pageButtons.innerHTML = "";
+                return;
+            }
+
+            const start = (currentPage * pageSize) + 1;
+            const end = Math.min((currentPage + 1) * pageSize, totalElements);
+            pageInfo.textContent = `Showing ${start} to ${end} of ${totalElements.toLocaleString()} entries`;
+
+            let buttonsHTML = `<button class="page-btn" ${currentPage === 0 ? 'disabled' : ''} onclick="goToPage(${currentPage - 1})">&laquo; Prev</button>`;
+            
+            // Show a few pages around current page
+            const maxVisiblePages = 5;
+            let startPage = Math.max(0, currentPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalPages - 1, startPage + maxVisiblePages - 1);
+            
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(0, endPage - maxVisiblePages + 1);
+            }
+
+            if (startPage > 0) {
+                buttonsHTML += `<button class="page-btn" onclick="goToPage(0)">1</button>`;
+                if (startPage > 1) buttonsHTML += `<span style="padding:0.4rem; color:var(--text-muted);">...</span>`;
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                buttonsHTML += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i + 1}</button>`;
+            }
+
+            if (endPage < totalPages - 1) {
+                if (endPage < totalPages - 2) buttonsHTML += `<span style="padding:0.4rem; color:var(--text-muted);">...</span>`;
+                buttonsHTML += `<button class="page-btn" onclick="goToPage(${totalPages - 1})">${totalPages}</button>`;
+            }
+
+            buttonsHTML += `<button class="page-btn" ${currentPage >= totalPages - 1 ? 'disabled' : ''} onclick="goToPage(${currentPage + 1})">Next &raquo;</button>`;
+            
+            pageButtons.innerHTML = buttonsHTML;
+        }
+    </script>
+</body>
+</html>

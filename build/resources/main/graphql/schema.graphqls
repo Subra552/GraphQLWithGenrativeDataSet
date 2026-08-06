@@ -26,6 +26,6 @@ type DataPage {
 }
 
 type Query {
-  getGeneratedData(page: Int = 0, size: Int = 20, sort: SortInput): DataPage!
+  getGeneratedData(page: Int = 0, size: Int = 20, sort: SortInput, id: ID, referenceCode: String, status: String, amount: Float): DataPage!
   getRecordById(id: ID!): GeneratedDataRecord
 }

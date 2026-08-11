@@ -24,6 +24,7 @@ Tired of boring, slow data seeding? **DataGen** is your next-gen Spring Boot eng
 
 * **⚡ Batch Mode Activated**: Generate thousands of records simultaneously via our blazing-fast REST endpoint.
 * **🕸️ GraphiQL Magic**: A fully paginated, sortable, and filterable GraphQL layer that lets you fetch *exactly* what you need, nothing you don't.
+* **📊 Interactive Dashboard**: A gorgeous, dynamic UI with real-time multi-filtering (Date, Amount, ID, Status) built right into the app.
 * **💅 Modern Tech Stack**: Java 21 + Spring Boot 3.2. We are living in the future.
 * **📖 Self-Documenting**: Swagger UI for your REST hits and GraphiQL for your query explorations. No cap.
 
@@ -57,20 +58,24 @@ Open your terminal and drop this command:
 
 <br>
 
-### 💥 1. Generate the Data (REST)
-Hit the endpoint to seed your database in bulk.
+### 💥 1. View the Dashboard
+Head over to **[http://localhost:8080/](http://localhost:8080/)** to access the dynamic web dashboard. You can search by precise decimal amounts, select dates from the calendar, and sort any column!
+
+### 💥 2. Generate the Data (REST)
+Hit the endpoint to seed your database in bulk via POST:
 
 ```http
-POST /api/v1/generate?count=5000
+POST http://localhost:8080/api/v1/generate?count=5000
 ```
 *Pro-tip: Test this directly in [Swagger UI](http://localhost:8080/swagger-ui.html).*
 
-### 🦋 2. Query the Cosmos (GraphQL)
-Head over to the **[GraphiQL Interface](http://localhost:8080/graphiql)** and try out this spell:
+### 🦋 3. Query the Cosmos (GraphQL API)
+Your GraphQL endpoint runs at `POST http://localhost:8080/graphql`.
+You can interact with it via the **[GraphiQL Interface](http://localhost:8080/graphiql)**. Try out this spell to test the advanced multi-filtering:
 
 ```graphql
 query {
-  getGeneratedData(page: 0, size: 5, status: "SUCCESS") {
+  getGeneratedData(page: 0, size: 5, status: "PENDING", amount: 3654.50) {
     pageNumber
     totalPages
     totalElements

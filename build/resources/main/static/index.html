@@ -23,6 +23,18 @@
             --status-approved: #8b5cf6;
         }
 
+        :root[data-theme="light"] {
+            --bg-color: #f8fafc;
+            --panel-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --row-hover: rgba(0, 0, 0, 0.03);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
         * {
             box-sizing: border-box;
             margin: 0;
@@ -85,6 +97,26 @@
 
         select:focus {
             border-color: var(--primary);
+        }
+        
+        .btn {
+            background: var(--panel-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+            box-shadow: var(--shadow);
+            transition: all 0.2s ease;
+        }
+        
+        .btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
         }
 
         .panel {
@@ -206,6 +238,42 @@
             font-family: 'Courier New', Courier, monospace;
             font-weight: 600;
         }
+        th {
+            cursor: pointer;
+            user-select: none;
+            vertical-align: top;
+        }
+        th:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .filter-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.4rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            margin-top: 0.5rem;
+            outline: none;
+        }
+        .filter-input:focus {
+            border-color: var(--primary);
+        }
+        .sort-icon {
+            font-size: 0.8rem;
+            margin-left: 0.25rem;
+            opacity: 0.5;
+        }
+        .sort-icon.active {
+            opacity: 1;
+            color: var(--primary);
+        }
     </style>
 </head>
 <body>
@@ -218,14 +286,8 @@
             </div>
             
             <div class="controls">
-                <select id="statusFilter" onchange="applyFilter()">
-                    <option value="ALL">All Statuses</option>
-                    <option value="PENDING">Pending</option>
-                    <option value="PROCESSING">Processing</option>
-                    <option value="COMPLETED">Completed</option>
-                    <option value="APPROVED">Approved</option>
-                    <option value="REJECTED">Rejected</option>
-                </select>
+                <button class="btn" onclick="resetFilters()">↺ Reset Filters</button>
+                <button class="btn" onclick="toggleTheme()" id="themeToggle">☀️ Light Mode</button>
             </div>
         </div>
 
@@ -234,11 +296,33 @@
             <table>
                 <thead>
                     <tr>
-                        <th>ID</th>
-                        <th>Reference Code</th>
-                        <th>Status</th>
-                        <th>Amount</th>
-                        <th>Created At</th>
+                        <th onclick="toggleSort('id')">
+                            <div class="header-top">ID <span class="sort-icon" id="sort-id">⇅</span></div>
+                            <input type="number" id="filter-id" class="filter-input" placeholder="🔍 Search ID" onclick="event.stopPropagation()" onkeyup="if(event.key==='Enter') applyFilter()" onchange="applyFilter()">
+                        </th>
+                        <th onclick="toggleSort('referenceCode')">
+                            <div class="header-top">Reference Code <span class="sort-icon" id="sort-referenceCode">⇅</span></div>
+                            <input type="text" id="filter-referenceCode" class="filter-input" placeholder="🔍 Search Ref..." onclick="event.stopPropagation()" onkeyup="if(event.key==='Enter') applyFilter()" onchange="applyFilter()">
+                        </th>
+                        <th onclick="toggleSort('status')">
+                            <div class="header-top">Status <span class="sort-icon" id="sort-status">⇅</span></div>
+                            <select id="filter-status" class="filter-input" onclick="event.stopPropagation()" onchange="applyFilter()">
+                                <option value="">All Statuses</option>
+                                <option value="PENDING">Pending</option>
+                                <option value="PROCESSING">Processing</option>
+                                <option value="COMPLETED">Completed</option>
+                                <option value="APPROVED">Approved</option>
+                                <option value="REJECTED">Rejected</option>
+                            </select>
+                        </th>
+                        <th onclick="toggleSort('amount')">
+                            <div class="header-top">Amount <span class="sort-icon" id="sort-amount">⇅</span></div>
+                            <input type="number" id="filter-amount" class="filter-input" placeholder="🔍 Amount..." onclick="event.stopPropagation()" onkeyup="if(event.key==='Enter') applyFilter()" onchange="applyFilter()">
+                        </th>
+                        <th onclick="toggleSort('createdAt')">
+                            <div class="header-top">Created At <span class="sort-icon" id="sort-createdAt">⇅</span></div>
+                            <input type="date" id="filter-date" class="filter-input" onclick="event.stopPropagation()" onchange="applyFilter()">
+                        </th>
                     </tr>
                 </thead>
                 <tbody id="tableBody">
@@ -260,11 +344,60 @@
         const pageSize = 15;
         let totalPages = 0;
         let totalElements = 0;
+        
+        let currentSortField = "createdAt";
+        let currentSortDirection = "DESC";
 
         // Load initial data
         window.onload = () => {
+            updateSortIcons();
             fetchData();
         };
+
+        function toggleSort(field) {
+            if (currentSortField === field) {
+                currentSortDirection = currentSortDirection === "DESC" ? "ASC" : "DESC";
+            } else {
+                currentSortField = field;
+                currentSortDirection = "DESC";
+            }
+            updateSortIcons();
+            applyFilter();
+        }
+        
+        function resetFilters() {
+            document.getElementById('filter-id').value = '';
+            document.getElementById('filter-referenceCode').value = '';
+            document.getElementById('filter-status').value = '';
+            document.getElementById('filter-amount').value = '';
+            document.getElementById('filter-date').value = '';
+            currentSortField = "createdAt";
+            currentSortDirection = "DESC";
+            updateSortIcons();
+            applyFilter();
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            
+            const themeBtn = document.getElementById('themeToggle');
+            themeBtn.innerHTML = newTheme === 'dark' ? '☀️ Light Mode' : '🌙 Dark Mode';
+        }
+
+        function updateSortIcons() {
+            document.querySelectorAll('.sort-icon').forEach(el => {
+                el.innerHTML = '⇅';
+                el.classList.remove('active');
+            });
+            const activeIcon = document.getElementById(`sort-${currentSortField}`);
+            if (activeIcon) {
+                activeIcon.innerHTML = currentSortDirection === "ASC" ? '↑' : '↓';
+                activeIcon.classList.add('active');
+            }
+        }
 
         function applyFilter() {
             currentPage = 0; // Reset to first page on filter change
@@ -282,18 +415,27 @@
             const overlay = document.getElementById('loadingOverlay');
             overlay.style.display = 'flex';
             
-            const statusFilter = document.getElementById('statusFilter').value;
-            let statusArg = "";
-            if (statusFilter !== 'ALL') {
-                statusArg = `, status: "${statusFilter}"`;
-            }
+            let filters = [];
+            const idVal = document.getElementById('filter-id').value;
+            const refVal = document.getElementById('filter-referenceCode').value;
+            const statusVal = document.getElementById('filter-status').value;
+            const amountVal = document.getElementById('filter-amount').value;
+            const dateVal = document.getElementById('filter-date').value;
+
+            if (idVal) filters.push(`id: "${idVal}"`);
+            if (refVal) filters.push(`referenceCode: "${refVal}"`);
+            if (statusVal) filters.push(`status: "${statusVal}"`);
+            if (amountVal) filters.push(`amount: ${amountVal}`);
+            if (dateVal) filters.push(`date: "${dateVal}"`);
+
+            const filtersStr = filters.length > 0 ? `, ${filters.join(', ')}` : '';
 
             const query = `query {
               getGeneratedData(
                 page: ${currentPage}, 
                 size: ${pageSize}, 
-                sort: { field: "createdAt", direction: DESC }
-                ${statusArg}
+                sort: { field: "${currentSortField}", direction: ${currentSortDirection} }
+                ${filtersStr}
               ) {
                 pageNumber
                 totalPages

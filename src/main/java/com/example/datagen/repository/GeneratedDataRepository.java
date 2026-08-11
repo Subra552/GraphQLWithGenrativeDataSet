@@ -18,11 +18,17 @@ public interface GeneratedDataRepository extends JpaRepository<GeneratedDataReco
            "(:id IS NULL OR r.id = :id) AND " +
            "(:referenceCode IS NULL OR r.referenceCode LIKE %:referenceCode%) AND " +
            "(:status IS NULL OR r.status = :status) AND " +
-           "(:amount IS NULL OR r.amount = :amount)")
+           "(:minAmount IS NULL OR r.amount >= :minAmount) AND " +
+           "(:maxAmount IS NULL OR r.amount < :maxAmount) AND " +
+           "(cast(:startDate as timestamp) IS NULL OR r.createdAt >= :startDate) AND " +
+           "(cast(:endDate as timestamp) IS NULL OR r.createdAt < :endDate)")
     Page<GeneratedDataRecord> findWithFilters(
             @Param("id") Long id,
             @Param("referenceCode") String referenceCode,
             @Param("status") String status,
-            @Param("amount") BigDecimal amount,
+            @Param("minAmount") BigDecimal minAmount,
+            @Param("maxAmount") BigDecimal maxAmount,
+            @Param("startDate") java.time.LocalDateTime startDate,
+            @Param("endDate") java.time.LocalDateTime endDate,
             Pageable pageable);
 }

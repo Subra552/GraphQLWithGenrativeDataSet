@@ -25,7 +25,15 @@ public class DataGraphQLController {
     }
 
     @QueryMapping
-    public DataPage getGeneratedData(@Argument int page, @Argument int size, @Argument SortInput sort, @Argument String status) {
+    public DataPage getGeneratedData(
+            @Argument int page, 
+            @Argument int size, 
+            @Argument SortInput sort, 
+            @Argument Long id,
+            @Argument String referenceCode,
+            @Argument String status,
+            @Argument java.math.BigDecimal amount,
+            @Argument String date) {
         Pageable pageable;
 
         if (sort != null) {
@@ -35,12 +43,37 @@ public class DataGraphQLController {
             pageable = PageRequest.of(page, size);
         }
 
-        Page<GeneratedDataRecord> resultPage;
-        if (status != null && !status.trim().isEmpty()) {
-            resultPage = generatedDataRepository.findByStatus(status, pageable);
-        } else {
-            resultPage = generatedDataRepository.findAll(pageable);
+        java.time.LocalDateTime startDate = null;
+        java.time.LocalDateTime endDate = null;
+        if (date != null && !date.trim().isEmpty()) {
+            try {
+                java.time.LocalDate parsedDate = java.time.LocalDate.parse(date);
+                startDate = parsedDate.atStartOfDay();
+                endDate = parsedDate.plusDays(1).atStartOfDay();
+            } catch (Exception e) {
+                // Ignore invalid date strings
+            }
         }
+
+        if (status != null && status.trim().isEmpty()) {
+            status = null;
+        }
+        if (referenceCode != null && referenceCode.trim().isEmpty()) {
+            referenceCode = null;
+        }
+
+        java.math.BigDecimal minAmount = null;
+        java.math.BigDecimal maxAmount = null;
+        if (amount != null) {
+            minAmount = amount;
+            int scale = Math.max(0, amount.scale());
+            if (scale == 1) scale = 2; // E.g., 3654.5 from GraphQL Float should act like 3654.50
+            java.math.BigDecimal step = java.math.BigDecimal.ONE.movePointLeft(scale);
+            maxAmount = amount.add(step);
+        }
+
+        Page<GeneratedDataRecord> resultPage = generatedDataRepository.findWithFilters(
+                id, referenceCode, status, minAmount, maxAmount, startDate, endDate, pageable);
         
         return new DataPage(resultPage);
     }
